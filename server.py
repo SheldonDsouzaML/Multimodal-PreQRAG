@@ -48,13 +48,29 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOW_ORIGINS",
+        "http://localhost:8501,http://127.0.0.1:8501",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+ALLOWED_UPLOAD_EXTENSIONS = {
+    ".pdf", ".docx", ".png", ".jpg", ".jpeg", ".webp",
+    ".txt", ".md", ".csv", ".json", ".yaml", ".yml",
+    ".py", ".log", ".rst",
+}
 
 # Global singleton services
 rag_service = RAGService()
@@ -170,14 +186,37 @@ async def upload_documents(files: List[UploadFile] = File(...)):
         tmp_path = Path(tmp_dir)
         file_infos = []
 
-        for uploaded in files:
-            dest = tmp_path / uploaded.filename
-            with open(dest, "wb") as f:
-                shutil.copyfileobj(uploaded.file, f)
+        for file_number, uploaded in enumerate(files, start=1):
+            raw_name = uploaded.filename or "upload.bin"
+            original_name = raw_name.replace(chr(92), "/").split("/")[-1]
+            if not original_name:
+                original_name = "upload.bin"
+            extension = Path(original_name).suffix.lower()
+            if extension not in ALLOWED_UPLOAD_EXTENSIONS:
+                raise HTTPException(
+                    status_code=415,
+                    detail=f"Unsupported file type: {extension or 'no extension'}",
+                )
+
+            # Prefix temporary names to avoid collisions between duplicate uploads.
+            dest = tmp_path / f"{file_number}_{original_name}"
+            total_bytes = 0
+            with dest.open("wb") as output:
+                while True:
+                    chunk = uploaded.file.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total_bytes += len(chunk)
+                    if total_bytes > MAX_UPLOAD_BYTES:
+                        raise HTTPException(
+                            status_code=413,
+                            detail=f"{original_name} exceeds the 25 MB per-file upload limit.",
+                        )
+                    output.write(chunk)
 
             file_infos.append({
                 "path": str(dest),
-                "original_name": uploaded.filename,
+                "original_name": original_name,
             })
 
         try:

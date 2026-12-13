@@ -45,7 +45,8 @@ class RAGService:
         self.generator = AnswerGenerator()
         self._ocr: Optional[OCRProcessor] = None
 
-        self._ensure_retrievers()
+        # Load vector metadata lazily. Embedding model weights can be large and
+        # may require network access; do not download them merely to open the UI/API.
 
     @property
     def embedder(self) -> EmbeddingModel:
@@ -70,6 +71,8 @@ class RAGService:
         if FAISS_PATH.exists() and METADATA_PATH.exists():
             try:
                 self.vector_db.load(FAISS_PATH, METADATA_PATH)
+                if not self.vector_db.metadata or self.vector_db.index is None or self.vector_db.index.ntotal == 0:
+                    return
                 self.faiss_retriever = FaissRetriever(
                     vector_store=self.vector_db,
                     embedding_model=self.embedder,
@@ -95,7 +98,17 @@ class RAGService:
     def is_ready(self) -> bool:
         if self.hybrid is not None:
             return bool(self.vector_db.metadata)
-        return FAISS_PATH.exists() and METADATA_PATH.exists()
+
+        if not FAISS_PATH.exists() or not METADATA_PATH.exists():
+            return False
+
+        try:
+            if self.vector_db.index is None:
+                self.vector_db.load(FAISS_PATH, METADATA_PATH)
+            return bool(self.vector_db.metadata) and self.vector_db.index.ntotal > 0
+        except Exception as exc:
+            print(f"[RAGService] Notice checking vector index: {exc}")
+            return False
 
     def ask(
         self,

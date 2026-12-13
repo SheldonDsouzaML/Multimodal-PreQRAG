@@ -24,7 +24,7 @@ class QueryPlanner:
         # Step 1: Question Classification
         classification = QuestionClassifier.classify(query_str)
         is_multi_doc = classification["is_multi_doc"]
-        intent = IntentDetector.detect(query_str)
+        intent = IntentDetector.detect(query_str, classification=classification)
 
         # Step 2: Question Rewriting
         rewrite_data = QuestionRewriter.rewrite(query_str, is_multi_doc=is_multi_doc)

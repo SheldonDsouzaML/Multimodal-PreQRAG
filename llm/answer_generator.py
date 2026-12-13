@@ -15,8 +15,16 @@ class AnswerGenerator:
     - Transparent source & page-level citation attribution and verbatim proof excerpts.
     """
 
-    def __init__(self):
-        self.llm = GroqClient()
+    def __init__(self, llm=None):
+        # Keep application startup independent of external API credentials.
+        # The client is created only when a generation method actually needs it.
+        self._llm = llm
+
+    @property
+    def llm(self):
+        if self._llm is None:
+            self._llm = GroqClient()
+        return self._llm
 
     def build_context(self, retrieved_docs: List[Dict[str, Any]]) -> str:
         context_parts = []

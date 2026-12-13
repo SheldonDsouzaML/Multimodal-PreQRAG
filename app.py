@@ -100,8 +100,8 @@ def render_sidebar():
         )
 
         # Hardware Acceleration Badge
-        device_info = get_indexing_service().embedder.get_device_info()
-        accel_label = f"⚡ GPU: {device_info['device_name']}" if device_info.get("is_cuda") else "⚡ Multi-Core CPU Accelerated"
+        # Avoid loading/downloading the embedding model just to render the sidebar.
+        accel_label = "⚡ Automatic GPU / CPU acceleration"
         st.markdown(
             f"""
             <div style="font-size: 11px; font-weight: 700; color: var(--cyan-primary); background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 8px; padding: 6px 10px; text-align: center; margin-bottom: 14px;">

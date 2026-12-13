@@ -24,8 +24,22 @@ class VectorStore:
         embeddings: np.ndarray,
         chunk_documents: List[Dict[str, Any]]
     ):
-        embeddings = np.ascontiguousarray(embeddings, dtype=np.float32)
+        embeddings = np.asarray(embeddings, dtype=np.float32)
+        if embeddings.ndim != 2:
+            raise ValueError("Embeddings must be a 2D array shaped (documents, dimensions).")
+        if embeddings.shape[0] != len(chunk_documents):
+            raise ValueError("Embedding count must match the number of metadata documents.")
+        if embeddings.shape[0] == 0:
+            return
+        if embeddings.shape[1] == 0 or not np.isfinite(embeddings).all():
+            raise ValueError("Embeddings must have a non-zero dimension and contain only finite values.")
 
+        embeddings = np.ascontiguousarray(embeddings)
+        if self.index is not None and embeddings.shape[1] != self.index.d:
+            raise ValueError(f"Embedding dimension mismatch: index={self.index.d}, received={embeddings.shape[1]}.")
+
+        # IndexFlatIP implements cosine similarity only for normalized vectors.
+        faiss.normalize_L2(embeddings)
         if self.index is None:
             self.dimension = embeddings.shape[1]
             self.index = faiss.IndexFlatIP(self.dimension)
@@ -83,8 +97,14 @@ class VectorStore:
         self.index = faiss.read_index(str(faiss_path))
 
         with open(metadata_path, "rb") as f:
-            self.metadata = pickle.load(f)
-
+            metadata = pickle.load(f)
+        if not isinstance(metadata, list):
+            raise ValueError("Vector metadata must be a list of document dictionaries.")
+        if len(metadata) != self.index.ntotal:
+            raise ValueError(f"Vector index/metadata size mismatch: {self.index.ntotal} vectors vs {len(metadata)} metadata records.")
+        if any(not isinstance(item, dict) for item in metadata):
+            raise ValueError("Vector metadata contains an invalid record; expected dictionaries.")
+        self.metadata = metadata
         self.dimension = self.index.d
 
     def search(

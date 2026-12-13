@@ -37,9 +37,9 @@ def write_uploads(uploaded_files, temp_dir: str):
     files = []
     directory = Path(temp_dir)
 
-    for uploaded in uploaded_files:
-        filename = Path(uploaded.name).name
-        target = directory / filename
+    for file_number, uploaded in enumerate(uploaded_files, start=1):
+        filename = uploaded.name.replace(chr(92), "/").split("/")[-1] or "upload.bin"
+        target = directory / f"{file_number}_{filename}"
         target.write_bytes(uploaded.getbuffer())
 
         files.append({
@@ -111,8 +111,8 @@ def render_document_library(
     # Telemetry Bar
     status_text = "● Knowledge Base Ready" if metadata else "○ Knowledge Base Empty"
     status_class = "ready" if metadata else ""
-    device_info = get_indexing_service().embedder.get_device_info()
-    accel_tag = f"⚡ GPU: {device_info['device_name']}" if device_info.get("is_cuda") else "⚡ Multi-Core CPU Accelerated"
+    # Do not download/load embedding weights just to render the document page.
+    accel_tag = "⚡ Automatic GPU / CPU acceleration"
 
     st.markdown(
         f"""

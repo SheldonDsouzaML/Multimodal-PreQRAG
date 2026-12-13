@@ -26,8 +26,10 @@ class IntentDetector:
     ]
 
     @staticmethod
-    def detect(query):
-        classification = QuestionClassifier.classify(query)
+    def detect(query, classification=None):
+        # Reuse the query planner's prediction instead of running classification twice.
+        if classification is None:
+            classification = QuestionClassifier.classify(query)
         if classification["is_multi_doc"]:
             # Check for comparison
             lower = query.lower()

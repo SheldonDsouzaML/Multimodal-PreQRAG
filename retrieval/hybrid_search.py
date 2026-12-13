@@ -31,29 +31,32 @@ class HybridRetriever:
         fused = {}
 
         for rank, result in enumerate(faiss_results, start=1):
-            content = result["document"]["content"]
+            document = result["document"]
+            # Keep equal text from different files/pages as separate citable records.
+            key = (document.get("source"), document.get("page"), document.get("chunk_id"), document.get("content"))
             rrf_score = 1.0 / (k + rank)
-            if content not in fused:
-                fused[content] = {
+            if key not in fused:
+                fused[key] = {
                     "score": 0.0,
                     "faiss_rank": rank,
                     "bm25_rank": None,
                     "document": result["document"],
                 }
-            fused[content]["score"] += rrf_score
+            fused[key]["score"] += rrf_score
 
         for rank, result in enumerate(bm25_results, start=1):
-            content = result["document"]["content"]
+            document = result["document"]
+            key = (document.get("source"), document.get("page"), document.get("chunk_id"), document.get("content"))
             rrf_score = 1.0 / (k + rank)
-            if content not in fused:
-                fused[content] = {
+            if key not in fused:
+                fused[key] = {
                     "score": 0.0,
                     "faiss_rank": None,
                     "bm25_rank": rank,
                     "document": result["document"],
                 }
-            fused[content]["score"] += rrf_score
-            fused[content]["bm25_rank"] = rank
+            fused[key]["score"] += rrf_score
+            fused[key]["bm25_rank"] = rank
 
         merged = list(fused.values())
         merged.sort(key=lambda x: x["score"], reverse=True)
@@ -106,12 +109,13 @@ class HybridRetriever:
             )
 
             for res in sub_results:
-                content = res["document"]["content"]
-                if content not in all_candidates:
-                    all_candidates[content] = res
+                document = res["document"]
+                key = (document.get("source"), document.get("page"), document.get("chunk_id"), document.get("content"))
+                if key not in all_candidates:
+                    all_candidates[key] = dict(res)
                 else:
-                    # Accumulate score across sub-questions
-                    all_candidates[content]["score"] += res["score"]
+                    # Accumulate across sub-questions without merging distinct sources.
+                    all_candidates[key]["score"] += res["score"]
 
         aggregated = list(all_candidates.values())
         aggregated.sort(key=lambda x: x["score"], reverse=True)

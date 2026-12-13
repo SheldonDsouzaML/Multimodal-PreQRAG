@@ -19,8 +19,13 @@ class DocumentChunker:
         chunk_size: int = 1400,
         chunk_overlap: int = 200,
     ):
-        self.chunk_size = chunk_size
-        self.chunk_overlap = chunk_overlap
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be greater than zero.")
+        if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+            raise ValueError("chunk_overlap must be non-negative and smaller than chunk_size.")
+
+        self.chunk_size = int(chunk_size)
+        self.chunk_overlap = int(chunk_overlap)
 
     def _split_text(self, text: str) -> List[str]:
         text = text.strip()
@@ -79,8 +84,11 @@ class DocumentChunker:
             for i, c in enumerate(raw_chunks):
                 if i > 0:
                     prev = raw_chunks[i - 1]
-                    overlap_prefix = prev[-self.chunk_overlap :].strip()
-                    # Only append if not already starting with the prefix
+                    # Reserve room for the separator and overlap so each
+                    # output remains within the configured character limit.
+                    available = max(0, self.chunk_size - len(c) - 4)
+                    overlap_length = min(self.chunk_overlap, available)
+                    overlap_prefix = prev[-overlap_length:].strip() if overlap_length else ""
                     if overlap_prefix and not c.startswith(overlap_prefix):
                         c = f"...{overlap_prefix} {c}"
                 overlapped.append(c)

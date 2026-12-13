@@ -187,7 +187,10 @@ async def upload_documents(files: List[UploadFile] = File(...)):
         file_infos = []
 
         for file_number, uploaded in enumerate(files, start=1):
-            original_name = Path(uploaded.filename or "upload.bin").name
+            raw_name = uploaded.filename or "upload.bin"
+            original_name = raw_name.replace(chr(92), "/").split("/")[-1]
+            if not original_name:
+                original_name = "upload.bin"
             extension = Path(original_name).suffix.lower()
             if extension not in ALLOWED_UPLOAD_EXTENSIONS:
                 raise HTTPException(

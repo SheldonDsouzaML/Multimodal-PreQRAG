@@ -1,0 +1,92 @@
+{
+  "project": "PreQRAG",
+  "task": "production_query_complexity",
+  "random_seed": 42,
+  "dataset": {
+    "train": 19730,
+    "validation": 5250,
+    "test": 3682
+  },
+  "labels": [
+    "simple",
+    "multi-hop"
+  ],
+  "validation_model_comparison": [
+    {
+      "model": "logistic_regression",
+      "accuracy": 0.9746666666666667,
+      "macro_precision": 0.9756138756487309,
+      "macro_recall": 0.9549077384830549,
+      "macro_f1": 0.9647261743304452,
+      "weighted_f1": 0.9743848945480581
+    },
+    {
+      "model": "logistic_regression_balanced",
+      "accuracy": 0.9794285714285714,
+      "macro_precision": 0.9705673914235152,
+      "macro_recall": 0.9735776477173927,
+      "macro_f1": 0.9720608232428722,
+      "weighted_f1": 0.9794613655599618
+    },
+    {
+      "model": "linear_svm",
+      "accuracy": 0.9834285714285714,
+      "macro_precision": 0.9837849456423693,
+      "macro_recall": 0.9708618753570328,
+      "macro_f1": 0.9771183968540162,
+      "weighted_f1": 0.9833164210643519
+    },
+    {
+      "model": "linear_svm_balanced",
+      "accuracy": 0.9841904761904762,
+      "macro_precision": 0.9821444068384969,
+      "macro_recall": 0.97457729001728,
+      "macro_f1": 0.9782899300499802,
+      "weighted_f1": 0.9841279567026887
+    },
+    {
+      "model": "complement_naive_bayes",
+      "accuracy": 0.8792380952380953,
+      "macro_precision": 0.9312811619336657,
+      "macro_recall": 0.7505900865460268,
+      "macro_f1": 0.7969626565007086,
+      "weighted_f1": 0.8636298881287287
+    }
+  ],
+  "selected_model": {
+    "name": "linear_svm_balanced",
+    "validation_accuracy": 0.9841904761904762,
+    "validation_macro_precision": 0.9821444068384969,
+    "validation_macro_recall": 0.97457729001728,
+    "validation_macro_f1": 0.9782899300499802,
+    "validation_weighted_f1": 0.9841279567026887
+  },
+  "test": {
+    "accuracy": 0.955458989679522,
+    "macro_precision": 0.9482707687351508,
+    "macro_recall": 0.9540846911660136,
+    "macro_f1": 0.9510590917328372,
+    "weighted_f1": 0.955602464612566
+  },
+  "features": {
+    "word_tfidf": true,
+    "character_tfidf": true,
+    "structural_features": true,
+    "word_ngram_range": [
+      1,
+      2
+    ],
+    "character_ngram_range": [
+      3,
+      5
+    ]
+  },
+  "constraints": {
+    "neural_networks": false,
+    "transformers": false,
+    "embeddings": false,
+    "smote": false,
+    "synthetic_data": false,
+    "test_training": false
+  }
+}

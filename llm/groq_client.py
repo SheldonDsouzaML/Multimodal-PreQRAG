@@ -67,8 +67,9 @@ class GroqClient:
                 "GROQ_API_KEY is not set. Add your Groq API key to .env before asking questions."
             )
 
-        # Custom httpx client bypassing Windows local cert verification issues
-        http_client = httpx.Client(verify=False, timeout=60.0)
+        # Keep TLS certificate verification enabled (httpx default).
+        # A custom CA can be configured through standard SSL_CERT_FILE settings.
+        http_client = httpx.Client(timeout=60.0)
 
         self.client = Groq(
             api_key=api_key,
@@ -149,15 +150,19 @@ class GroqClient:
         Multimodal visual analysis for images, diagrams, charts, and technical figures.
         Extracts visual text and structural metadata to feed into grounded text generation.
         """
-        # Extract image text and metadata via OCRProcessor
+        # Extract image text and metadata via OCRProcessor.
+        # Always remove the temporary file, including when OCR fails.
         from ingestion.ocr_processor import OCRProcessor
         ocr = OCRProcessor()
-        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-            tmp.write(image_bytes)
-            tmp_path = tmp.name
-        img_text = ocr.extract_text(tmp_path)
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+                tmp.write(image_bytes)
+                tmp_path = tmp.name
+            img_text = ocr.extract_text(tmp_path)
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                os.remove(tmp_path)
 
         multimodal_prompt = f"""[MULTIMODAL QUERY CONTEXT - ATTACHED IMAGE/DIAGRAM EVIDENCE]
 The user provided an image or diagram along with their query.

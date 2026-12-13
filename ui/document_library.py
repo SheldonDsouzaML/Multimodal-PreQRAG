@@ -37,9 +37,9 @@ def write_uploads(uploaded_files, temp_dir: str):
     files = []
     directory = Path(temp_dir)
 
-    for uploaded in uploaded_files:
-        filename = Path(uploaded.name).name
-        target = directory / filename
+    for file_number, uploaded in enumerate(uploaded_files, start=1):
+        filename = uploaded.name.replace(chr(92), "/").split("/")[-1] or "upload.bin"
+        target = directory / f"{file_number}_{filename}"
         target.write_bytes(uploaded.getbuffer())
 
         files.append({

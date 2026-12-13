@@ -111,8 +111,8 @@ def render_document_library(
     # Telemetry Bar
     status_text = "● Knowledge Base Ready" if metadata else "○ Knowledge Base Empty"
     status_class = "ready" if metadata else ""
-    device_info = get_indexing_service().embedder.get_device_info()
-    accel_tag = f"⚡ GPU: {device_info['device_name']}" if device_info.get("is_cuda") else "⚡ Multi-Core CPU Accelerated"
+    # Do not download/load embedding weights just to render the document page.
+    accel_tag = "⚡ Automatic GPU / CPU acceleration"
 
     st.markdown(
         f"""
